@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Restrito</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: #1e1e1e; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 300px; text-align: center; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 4px; border: 1px solid #333; background: #252525; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #3ecf8e; border: none; color: white; font-weight: bold; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #34b27b; }
+        #dashboard { display: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-form" class="container">
+        <h2>Login</h2>
+        <input type="email" id="email" placeholder="Seu e-mail">
+        <input type="password" id="password" placeholder="Sua senha">
+        <button onclick="signIn()">Entrar</button>
+        <p id="msg"></p>
+    </div>
+
+    <div id="dashboard" class="container">
+        <h2>Dashboard</h2>
+        <p>Bem-vindo ao sistema impenetrável.</p>
+        <div id="data-content" style="background: #252525; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
+            Carregando dados protegidos...
+        </div>
+        <button onclick="signOut()" style="background: #ff4b4b;">Sair</button>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO DO SUPABASE
+        const SUPABASE_URL = 'sb_publishable_zAfAI9hBzRMxUQfYHiJs3Q_ORrYEtct';
+        const SUPABASE_KEY = 'SeyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndweHZ3YXB0aXBmY3Zja2ZibXpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMTExNzMsImV4cCI6MjA5Mjc4NzE3M30.BztYCuSrI4-rt76DWkFvECT58_8NV76OIJkxR2mTubI';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Função de Login
+        async function signIn() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+            if (error) {
+                document.getElementById('msg').innerText = "Erro: " + error.message;
+            } else {
+                showDashboard();
+            }
+        }
+
+        // Mostrar Dashboard e buscar dados
+        async function showDashboard() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('dashboard').style.display = 'block';
+            
+            // Tenta buscar dados da tabela protegida por RLS
+            const { data, error } = await supabase.from('secrets').select('content');
+            if (data && data.length > 0) {
+                document.getElementById('data-content').innerText = data[0].content;
+            } else {
+                document.getElementById('data-content').innerText = "Nenhum dado encontrado ou acesso negado.";
+            }
+        }
+
+        async function signOut() {
+            await supabase.auth.signOut();
+            location.reload();
+        }
+
+        // Verifica se já está logado ao abrir a página
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (session) showDashboard();
+        });
+    </script>
+</body>
+</html>
